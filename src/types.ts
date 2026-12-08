@@ -52,6 +52,12 @@ export interface CatalogLanguageOptions<Locale extends string = string> {
   readonly locales: readonly Locale[];
   /** Optional display names; locale identifiers are used by default. */
   readonly languageNames?: Readonly<Partial<Record<Locale, string>>>;
+  /**
+   * The generated `sourcePlurals`: plural forms of a source locale with categories beyond one/other
+   * (for example Czech `few`), in its Plural-Forms order. Without them gettext renders the source
+   * locale with `one` for 1 and `plural` otherwise.
+   */
+  readonly sourcePlurals?: CatalogMessages;
   /** Required whenever HTML is rendered, including outside an installed app. */
   readonly sanitizeHtml?: HtmlSanitizer;
 }

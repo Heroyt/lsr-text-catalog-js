@@ -208,6 +208,20 @@ describe("catalog format v2", () => {
       /sibling/,
     ],
     [
+      "unknown plural form",
+      (manifest: Record<string, any>) => {
+        manifest.plurals.items.other = "items.plural";
+      },
+      /sibling/,
+    ],
+    [
+      "plural form under another name",
+      (manifest: Record<string, any>) => {
+        manifest.plurals.items.few = "items.plural";
+      },
+      /sibling/,
+    ],
+    [
       "different domain",
       (manifest: Record<string, any>) => {
         manifest.domain = "other";
@@ -242,6 +256,28 @@ describe("catalog format v2", () => {
       );
     },
   );
+
+  it("accepts plural groups with CLDR forms beyond one/plural", async () => {
+    const directory = await mkdtemp(
+      path.join(os.tmpdir(), "text-catalog-manifest-"),
+    );
+    cleanup.push(directory);
+    const forms = {
+      texts: {
+        "items.one": "%{n} položka",
+        "items.few": "%{n} položky",
+        "items.plural": "%{n} položek",
+      },
+      htmlKeys: {},
+      plurals: {
+        items: { one: "items.one", few: "items.few", plural: "items.plural" },
+      },
+    };
+    await publishCatalog(directory, forms, "export {};\n", "export {};\n");
+    expect(readCatalogManifest(directory, identity).manifest.plurals).toEqual(
+      forms.plurals,
+    );
+  });
 
   it("retries once with the newer generation when artifacts were replaced while reading", async () => {
     const state = await fixture();

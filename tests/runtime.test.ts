@@ -513,3 +513,54 @@ describe("lookup-free compiled adapters", () => {
     ).toBe("Hello Ada");
   });
 });
+
+describe("source locale plural forms", () => {
+  const pages = ["%{n} stránka", "%{n} stránky", "%{n} stránek"];
+  // What the PHP compiler generates for a Czech source with a `few` form.
+  function czechSource() {
+    const catalogGroups = {
+      pages: {
+        source: async () => ({
+          default: { one: pages[0]!, few: pages[1]!, plural: pages[2]! },
+        }),
+        translations: {},
+      },
+    } satisfies RuntimeCatalogGroups<"pages">;
+    return {
+      catalogGroups,
+      htmlTextKeys: [] as readonly (
+        "pages.one" | "pages.few" | "pages.plural"
+      )[],
+      sourceLocale: "cs_CZ",
+      locales: ["cs_CZ"],
+      sourcePlurals: { [pages[0]!]: { pages } } satisfies CatalogMessages,
+    };
+  }
+  const counts = [1, 2, 4, 5, 0];
+  const expected = [
+    "1 stránka",
+    "2 stránky",
+    "4 stránky",
+    "5 stránek",
+    "0 stránek",
+  ];
+
+  it("renders the generated sourcePlurals forms in runtime and compiled mode", async () => {
+    const runtime = createRuntimeCatalog(czechSource());
+    await runtime.loadTexts();
+    const app = runtime.createCatalog();
+    for (const render of [
+      (n: number) => app.langTextPlural("pages.one", "pages.plural", n, { n }),
+      (n: number) =>
+        runtime.langTextPlural("pages.one", "pages.plural", n, { n }),
+    ])
+      expect(counts.map(render)).toEqual(expected);
+
+    const compiled = createCompiledCatalog(czechSource());
+    expect(
+      counts.map((n) =>
+        compiled.npgettext("pages", pages[0]!, pages[2]!, n, { n }),
+      ),
+    ).toEqual(expected);
+  });
+});

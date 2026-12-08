@@ -351,13 +351,17 @@ export function createTextRegistry<Group extends string, Locale extends string>(
     return texts[relative]!;
   }
 
-  /** `tracked: false` only for a facade's private, fixed source-locale fallback: it needs no translations. */
+  /** `tracked: false` only for a facade's private, fixed source-locale fallback: it needs no group translations. */
   function createLanguage(
     locale: Locale = sourceLocale as Locale,
     tracked = true,
   ): Language {
     assertLocale(locale);
-    const initial: Translations = { [sourceLocale]: {} };
+    // Source copy is the msgid itself; only plural forms beyond one/plural need a table (cloned per instance).
+    const sourceTable: MessageTable = {};
+    if (options.sourcePlurals)
+      mergeMessages(sourceTable, options.sourcePlurals);
+    const initial: Translations = { [sourceLocale]: sourceTable };
     const language = createGettext({
       availableLanguages: { ...availableLanguages },
       defaultLanguage: locale,

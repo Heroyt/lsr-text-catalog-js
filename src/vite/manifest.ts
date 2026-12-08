@@ -56,6 +56,15 @@ export function canonicalJson(value: unknown): string {
 
 const keyPattern = /^[a-z][a-zA-Z0-9]*(?:\.[a-z][a-zA-Z0-9]*)*$/u;
 const digestPattern = /^[a-f0-9]{64}$/u;
+// Plural group leaves in CLDR order; `plural` is CLDR `other` and the gettext msgid_plural.
+const pluralForms: Readonly<Record<string, true>> = {
+  zero: true,
+  one: true,
+  two: true,
+  few: true,
+  many: true,
+  plural: true,
+};
 
 function object(value: unknown, label: string): Record<string, unknown> {
   if (value === null || typeof value !== "object" || Array.isArray(value))
@@ -138,16 +147,20 @@ function readGeneration(
       );
   }
   for (const [key, value] of Object.entries(plurals)) {
-    const pair = object(value, `plural ${JSON.stringify(key)}`);
+    const forms = object(value, `plural ${JSON.stringify(key)}`);
     if (
       !keyPattern.test(key) ||
-      pair.one !== `${key}.one` ||
-      pair.plural !== `${key}.plural` ||
-      !Object.hasOwn(texts, pair.one) ||
-      !Object.hasOwn(texts, pair.plural)
+      !Object.hasOwn(forms, "one") ||
+      !Object.hasOwn(forms, "plural") ||
+      Object.entries(forms).some(
+        ([form, text]) =>
+          !Object.hasOwn(pluralForms, form) ||
+          text !== `${key}.${form}` ||
+          !Object.hasOwn(texts, `${key}.${form}`),
+      )
     ) {
       throw new Error(
-        `Catalog plural ${JSON.stringify(key)} must reference existing sibling one/plural text keys.`,
+        `Catalog plural ${JSON.stringify(key)} must reference existing sibling one/plural text keys and optional zero/two/few/many forms.`,
       );
     }
   }

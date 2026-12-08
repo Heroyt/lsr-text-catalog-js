@@ -2,8 +2,19 @@
 export interface TextCatalogSnapshot {
   readonly texts: Readonly<Record<string, string>>;
   readonly htmlKeys: Readonly<Record<string, true>>;
+  /** Text keys of each plural group's forms; `one` and `plural` (CLDR `other`) always exist. */
   readonly plurals: Readonly<
-    Record<string, { readonly one: string; readonly plural: string }>
+    Record<
+      string,
+      {
+        readonly one: string;
+        readonly plural: string;
+        readonly zero?: string;
+        readonly two?: string;
+        readonly few?: string;
+        readonly many?: string;
+      }
+    >
   >;
 }
 
