@@ -19,10 +19,10 @@ npm install --save-dev vite @vitejs/plugin-vue typescript
 Use the PHP compiler to generate or update catalog artifacts:
 
 ```sh
-composer require lsr/text-catalog:^0.3
+composer require lsr/text-catalog:^0.5
 ```
 
-npm `0.2` reads only artifact format 2, produced by PHP compiler `0.3`; upgrade both together and regenerate (see [Upgrading from 0.1](#upgrading-from-01-artifact-format-1)). Do not hand-edit generated files.
+npm `0.2` and later read only artifact format 2, produced by PHP compiler `0.3` and later; upgrade both together and regenerate (see [Upgrading from 0.1](#upgrading-from-01-artifact-format-1)). Source locales with plural categories beyond one/other need npm `0.3` with PHP `0.5` (see [Upgrading from 0.2](#upgrading-from-02)). Do not hand-edit generated files.
 
 Prebuilt frontend catalogs do not require PHP at runtime. Applications supply their own HTML sanitizer; no sanitizer package is installed automatically.
 
@@ -97,6 +97,8 @@ const label = computed(() => langText('example.title', { name: 'Ada' }));
 ```
 
 `text(key)` returns canonical source text without translating/interpolating. Runtime mode accepts typed dynamic keys. Plural helpers require sibling `.one`/`.plural` entries and use their parent as gettext context. Plain text uses ordinary escaped Vue rendering. `langHtmlText` validates HTML membership at runtime, translates/interpolates, and then sanitizes. A generated `HtmlTextKey` union is available to type stricter application wrappers.
+
+A source locale with plural categories beyond one/other (Czech `few` for 2–4, Slovenian `two` and `few`) declares them as NEON leaves next to `one`/`plural`; the PHP compiler then exports `sourcePlurals` from the generated modules, and facades created from `{ ...generated }` give it to gettext, so `langTextPlural('pages.count.one', 'pages.count.plural', 2)` renders the `few` form in the source locale as PHP does. Without it gettext uses `one` for 1 and `plural` otherwise. Target locales take their forms from the translators' PO as before. Plural forms are indexed by vue3-gettext's plural table, which matches gettext's CLDR rules for languages such as Czech, Slovak, Polish, Slovenian and Arabic.
 
 ## Lazy groups and locales
 
@@ -225,6 +227,13 @@ build: {
 ```
 
 Application sanitizers remain responsible for final-output safety in both modes, including SSR DOM lifetimes. This package does not import DOMPurify, jsdom or Inertia and supplies no application-specific HTML policy.
+
+## Upgrading from 0.2
+
+npm `0.3` reads the plural forms the PHP compiler `0.5` generates for source locales with more plural categories than one/other. The artifact format stays 2 and npm `0.3` still reads PHP `0.3`/`0.4` output.
+
+1. Upgrade `lsr-text-catalog` to `^0.3` and `lsr/text-catalog` to `^0.5`, then regenerate.
+2. Facades created from `{ ...generated }` pick up `sourcePlurals` automatically; facades that list the generated options one by one add `sourcePlurals: generated.sourcePlurals` (the export exists only for such source locales).
 
 ## Upgrading from 0.1 (artifact format 1)
 
